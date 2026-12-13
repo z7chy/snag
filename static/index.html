@@ -24,7 +24,8 @@
   <form id="form" autocomplete="off">
     <div class="input-wrap">
       <svg class="link-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1m2 5a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>
-      <input id="url" type="text" inputmode="url" placeholder="paste the link here" spellcheck="false" aria-label="link">
+      <textarea id="url" rows="1" inputmode="url" placeholder="paste a link — or several, one per line" spellcheck="false" aria-label="links"></textarea>
+      <span id="count" class="count hidden"></span>
       <button type="button" id="clear" class="icon-btn hidden" aria-label="clear">✕</button>
       <button type="submit" id="go" aria-label="download">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
@@ -80,6 +81,35 @@
     </div>
     <div class="bar"><div id="fill"></div></div>
     <div id="status" class="status"></div>
+    <button type="button" id="load-playlist" class="link hidden">this video is part of a playlist — load the whole playlist</button>
+  </section>
+
+  <section id="playlist" class="card hidden">
+    <div class="pl-head">
+      <div class="meta">
+        <div id="pl-title" class="title"></div>
+        <div id="pl-byline" class="byline"></div>
+      </div>
+    </div>
+    <div class="pl-tools">
+      <label class="check"><input type="checkbox" id="pl-all" checked> select all</label>
+      <span id="pl-note" class="hint"></span>
+    </div>
+    <ul id="pl-list" class="items"></ul>
+    <div class="pl-actions">
+      <button type="button" id="pl-cancel" class="ghost">cancel</button>
+      <button type="button" id="pl-go" class="primary">download</button>
+    </div>
+  </section>
+
+  <section id="batch" class="card hidden" aria-live="polite">
+    <div class="meta">
+      <div id="b-title" class="title"></div>
+      <div id="b-byline" class="byline"></div>
+    </div>
+    <div class="bar"><div id="b-fill"></div></div>
+    <div id="b-status" class="status"></div>
+    <ul id="b-list" class="items"></ul>
   </section>
 
   <section id="history-wrap" class="hidden">

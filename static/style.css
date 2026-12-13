@@ -34,7 +34,12 @@ h1 { font-size: clamp(28px, 6vw, 40px); margin: 0 0 6px; letter-spacing: -0.03em
 }
 .input-wrap:focus-within { border-color: var(--fg); }
 .link-ico { width: 20px; height: 20px; flex: none; stroke: var(--muted); fill: none; stroke-width: 2; stroke-linecap: round; }
-#url { flex: 1; min-width: 0; border: 0; background: none; color: var(--fg); font: inherit; font-size: 16px; padding: 10px 4px; outline: none; }
+#url { flex: 1; min-width: 0; border: 0; background: none; color: var(--fg); font: inherit; font-size: 16px; padding: 10px 4px; outline: none;
+  resize: none; overflow-y: auto; max-height: 220px; line-height: 1.5; white-space: pre; overflow-x: hidden; text-overflow: ellipsis; }
+.input-wrap { align-items: flex-start; }
+.input-wrap > .link-ico { margin-top: 12px; }
+.input-wrap > .icon-btn { margin-top: 6px; }
+.count { flex: none; align-self: center; font-size: 12px; background: var(--fg); color: var(--bg); border-radius: 999px; padding: 2px 8px; }
 #url::placeholder { color: var(--muted); }
 #go {
   width: 44px; height: 44px; border: 0; border-radius: 10px; background: var(--accent); color: var(--accent-fg);
@@ -79,6 +84,32 @@ button { font: inherit; color: inherit; }
 .status.err { color: var(--err); }
 .status.ok { color: var(--ok); }
 .status a { color: var(--fg); font-weight: 700; }
+
+/* playlist picker + batch list */
+.pl-tools { display: flex; justify-content: space-between; align-items: center; margin: 14px 0 6px; gap: 10px; }
+.check { display: inline-flex; gap: 8px; align-items: center; cursor: pointer; font-size: 13px; }
+.check input, .items input { accent-color: var(--fg); width: 16px; height: 16px; margin: 0; flex: none; }
+.items { list-style: none; padding: 0; margin: 0; max-height: 420px; overflow-y: auto; }
+.items li { display: flex; gap: 10px; align-items: center; padding: 8px 2px; border-top: 1px solid var(--line); font-size: 13px; }
+.items li img { width: 64px; aspect-ratio: 16/9; object-fit: cover; border-radius: 5px; background: var(--input); flex: none; }
+.items .t { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.items .t small { display: block; color: var(--muted); }
+.items .d { color: var(--muted); flex: none; }
+.items .err { color: var(--err); }
+.items a { color: var(--fg); font-weight: 700; flex: none; }
+.items .st { width: 18px; text-align: center; flex: none; color: var(--muted); }
+.items li.done .st { color: var(--ok); }
+.items li.error .st { color: var(--err); }
+.items li.active { background: var(--input); border-radius: 6px; }
+.items .mini { height: 3px; background: var(--line); border-radius: 2px; margin-top: 4px; overflow: hidden; }
+.items .mini div { height: 100%; background: var(--fg); transition: width .3s; }
+#pl-list li { cursor: pointer; }
+.pl-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.primary { border: 0; background: var(--accent); color: var(--accent-fg); padding: 10px 16px; border-radius: 11px; cursor: pointer; font-size: 14px; font-weight: 700; }
+.primary:disabled { opacity: .35; cursor: default; }
+#b-fill { height: 100%; width: 0; background: var(--fg); transition: width .3s; }
+#load-playlist { margin-top: 10px; padding: 0; font-size: 13px; }
+#batch .status { margin-bottom: 8px; }
 
 #history-wrap h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 32px 0 8px; display: flex; justify-content: space-between; }
 .link { background: none; border: 0; color: var(--muted); cursor: pointer; text-decoration: underline; font-size: 12px; text-transform: none; letter-spacing: 0; }
