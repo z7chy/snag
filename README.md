@@ -32,6 +32,17 @@ export a `cookies.txt` (see [Cookies](#cookies-youtube-on-servers-instagram-x-ag
 **Environment → Secret Files** → add a file named `cookies.txt` with its contents, and add the
 environment variable `SNAG_COOKIES=/etc/secrets/cookies.txt`. Save, and it redeploys.
 
+## Your own server (always on, best for YouTube)
+
+One command on a fresh Ubuntu / Debian / Raspberry Pi OS machine. It installs Docker, asks for a
+password, starts snag with a shareable link, and updates itself nightly:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/z7chy/snag/main/install.sh | sudo bash
+```
+
+Full checklist, from blank hardware to shared link: **[SERVER.md](SERVER.md)**
+
 ## Run it at home and share it (best for YouTube)
 
 Run it on a computer at home and share it through a free Cloudflare Tunnel: you get a public
