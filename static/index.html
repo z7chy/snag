@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>snag — save what you watch</title>
+<meta name="description" content="Paste a link, get the file. No ads, no tracking.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23111'/><path d='M16 7v13m-6-6 6 6 6-6M9 25h14' stroke='%23fff' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8"/><path d="M16 7v13m-6-6 6 6 6-6M9 25h14"/></svg>
+    <span>snag</span>
+  </div>
+  <button id="theme" class="icon-btn" title="toggle theme" aria-label="toggle theme">◐</button>
+</header>
+
+<main>
+  <h1>save what you watch.</h1>
+  <p class="sub">paste a link, get the file. no ads, no trackers, no nonsense.</p>
+
+  <form id="form" autocomplete="off">
+    <div class="input-wrap">
+      <svg class="link-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1m2 5a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>
+      <input id="url" type="text" inputmode="url" placeholder="paste the link here" spellcheck="false" aria-label="link">
+      <button type="button" id="clear" class="icon-btn hidden" aria-label="clear">✕</button>
+      <button type="submit" id="go" aria-label="download">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+      </button>
+    </div>
+
+    <div class="row">
+      <div class="seg" role="radiogroup" aria-label="mode">
+        <button type="button" data-mode="auto" class="on">✦ auto</button>
+        <button type="button" data-mode="audio">♪ audio</button>
+        <button type="button" data-mode="mute">🔇 mute</button>
+      </div>
+      <button type="button" id="paste" class="ghost">⎘ paste</button>
+      <button type="button" id="toggle-settings" class="ghost">⚙ settings</button>
+    </div>
+  </form>
+
+  <section id="settings" class="card hidden">
+    <div class="setting">
+      <label>video quality</label>
+      <div class="seg small" data-key="quality">
+        <button type="button" data-v="max">max</button><button type="button" data-v="2160">4k</button><button type="button" data-v="1440">1440</button><button type="button" data-v="1080">1080</button><button type="button" data-v="720">720</button><button type="button" data-v="480">480</button><button type="button" data-v="360">360</button>
+      </div>
+    </div>
+    <div class="setting">
+      <label>preferred codec</label>
+      <div class="seg small" data-key="codec">
+        <button type="button" data-v="h264">h264 (mp4)</button><button type="button" data-v="av1">av1</button><button type="button" data-v="vp9">vp9</button>
+      </div>
+      <p class="hint">h264 plays everywhere. av1/vp9 look better at the same size but may not play in every app.</p>
+    </div>
+    <div class="setting">
+      <label>audio format</label>
+      <div class="seg small" data-key="audio_format">
+        <button type="button" data-v="best">best</button><button type="button" data-v="mp3">mp3</button><button type="button" data-v="ogg">ogg</button><button type="button" data-v="opus">opus</button><button type="button" data-v="m4a">m4a</button><button type="button" data-v="wav">wav</button>
+      </div>
+    </div>
+    <div class="setting">
+      <label>audio bitrate</label>
+      <div class="seg small" data-key="audio_bitrate">
+        <button type="button" data-v="320">320k</button><button type="button" data-v="256">256k</button><button type="button" data-v="192">192k</button><button type="button" data-v="128">128k</button><button type="button" data-v="96">96k</button><button type="button" data-v="64">64k</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="result" class="card hidden" aria-live="polite">
+    <div class="media">
+      <img id="thumb" alt="">
+      <div class="meta">
+        <div id="title" class="title"></div>
+        <div id="byline" class="byline"></div>
+      </div>
+    </div>
+    <div class="bar"><div id="fill"></div></div>
+    <div id="status" class="status"></div>
+  </section>
+
+  <section id="history-wrap" class="hidden">
+    <h2>recent <button id="clear-history" class="link">clear</button></h2>
+    <ul id="history"></ul>
+  </section>
+</main>
+
+<footer>
+  works with youtube, tiktok, instagram, x, reddit, soundcloud, vimeo, twitch clips, bilibili &amp; <a href="https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md" target="_blank" rel="noopener">many more</a>.
+  <br>only download things you have the right to.
+</footer>
+<div id="toast" role="alert"></div>
+<script src="app.js"></script>
+</body>
+</html>
