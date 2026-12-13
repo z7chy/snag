@@ -5,7 +5,7 @@ services:
     build: .
     restart: unless-stopped
     environment:
-      SNAG_PASSWORD: ${SNAG_PASSWORD:?set SNAG_PASSWORD in .env (copy .env.example)}
+      SNAG_PASSWORD: ${SNAG_PASSWORD:-}  # empty = no password
       SNAG_TRUST_PROXY: "1"           # visitors arrive through the tunnel
       SNAG_COOKIES: ${SNAG_COOKIES_IN_CONTAINER:-}
       SNAG_MAX_JOBS: ${SNAG_MAX_JOBS:-4}

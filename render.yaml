@@ -6,8 +6,7 @@ services:
     plan: free                  # sleeps after 15 min idle; first visit after that takes ~1 min
     healthCheckPath: /api/health
     envVars:
-      - key: SNAG_PASSWORD      # Render asks you for this during setup
-        sync: false
+      # No password by default. To add one later: Render dashboard → Environment → SNAG_PASSWORD
       - key: SNAG_TRUST_PROXY
         value: "1"
       - key: SNAG_MAX_JOBS      # the free plan has 512 MB of RAM

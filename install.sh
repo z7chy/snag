@@ -55,10 +55,10 @@ cd "$DIR"
 # ---- 3. Settings (only asked the first time) -------------------------------
 if [ ! -f .env ]; then
   bold "settings"
-  gen=$(tr -dc 'a-zA-Z0-9' < /dev/urandom | head -c 16 || true)
-  pw="${SNAG_PASSWORD:-$(ask "password for your friends [Enter = generate one]:" "$gen")}"
+  if [ -n "${SNAG_PASSWORD+x}" ]; then pw="$SNAG_PASSWORD"
+  else pw=$(ask "password for the site? [Enter = no password]:" ""); fi
   case "$pw" in *"'"*|*'"'*|*'$'*|*' '*) die "please pick a password without quotes, \$ or spaces";; esac
-  [ "${#pw}" -ge 6 ] || die "password must be at least 6 characters"
+  [ -z "$pw" ] || [ "${#pw}" -ge 6 ] || die "password must be at least 6 characters"
   token="${SNAG_TUNNEL_TOKEN-}"
   if [ -z "${SNAG_TUNNEL_TOKEN+x}" ]; then
     echo "  permanent link? paste a Cloudflare tunnel token (README → Permanent link),"
@@ -104,9 +104,10 @@ case "\${1:-help}" in
   stop)     need_root "\$@"; dc stop ;;
   start)    need_root "\$@"; dc up -d; link 15 || true ;;
   password) need_root "\$@"
-            [ -n "\${2:-}" ] || { grep '^SNAG_PASSWORD=' .env | cut -d= -f2-; exit; }
+            if [ -z "\${2:-}" ]; then p=\$(grep '^SNAG_PASSWORD=' .env | cut -d= -f2-); echo "\${p:-(no password)}"; exit; fi
+            [ "\$2" = off ] && set -- password ""
             case "\$2" in *"'"*|*'"'*|*'\$'*|*' '*) echo "no quotes, \\\$ or spaces please"; exit 1;; esac
-            sed -i "s|^SNAG_PASSWORD=.*|SNAG_PASSWORD=\$2|" .env && dc up -d snag && echo "password changed" ;;
+            sed -i "s|^SNAG_PASSWORD=.*|SNAG_PASSWORD=\$2|" .env && dc up -d snag && if [ -n "\$2" ]; then echo "password changed"; else echo "password removed"; fi ;;
   uninstall) need_root "\$@"
             read -r -p "remove snag completely? [y/N] " a; [ "\$a" = y ] || exit 0
             dc down --rmi local || true; rm -f /etc/cron.d/snag /etc/systemd/system/snag-update.*
@@ -115,7 +116,7 @@ case "\${1:-help}" in
 snag link              show the link to share
 snag status            is it running?
 snag logs [snag|tunnel] live logs (Ctrl+C to quit)
-snag password [new]    show or change the password
+snag password [new|off] show, change or remove it
 snag update            get the newest snag + yt-dlp
 snag restart | stop | start
 snag uninstall
@@ -164,6 +165,7 @@ echo
 bold "done!"
 url=$("$BIN" link 2>/dev/null || true)
 echo "  link:      ${url:-run 'snag link' in a minute}"
-echo "  password:  $(grep '^SNAG_PASSWORD=' .env | cut -d= -f2-)   (any username)"
+pw_now=$(grep '^SNAG_PASSWORD=' .env | cut -d= -f2-)
+echo "  password:  ${pw_now:-none — anyone with the link can use it}${pw_now:+   (any username)}"
 echo "  on this network: http://localhost:8080 (on the server)"
 echo "  manage it: snag help"
