@@ -35,7 +35,29 @@ docker build -t snag . && docker run -p 8080:8080 snag
 | `SNAG_JOB_TTL` | `900` | seconds before finished files are deleted |
 | `SNAG_RATE_LIMIT` | `20` | API requests per minute per IP |
 | `SNAG_ALLOW_PRIVATE` | `0` | `1` allows links to private/internal IPs (SSRF guard off) |
+| `SNAG_COOKIES` | — | path to a cookies.txt (see below) |
+| `SNAG_COOKIES_FROM_BROWSER` | — | read cookies from a local browser: `firefox`, `chrome`, `chrome:Profile 1`… |
 | `SNAG_WORK_DIR` | system temp | where temporary files live |
+
+## Cookies (YouTube on servers, Instagram, X, age-restricted)
+
+Sites often block downloads from datacenter IPs ("sign in to confirm you're not a bot")
+or require login. Give snag a signed-in session:
+
+1. In a private/incognito window, log in to the site (use a throwaway account).
+2. Export cookies in Netscape format with an extension such as "Get cookies.txt LOCALLY",
+   then close that window without logging out (so the session isn't rotated).
+3. Point snag at the file — one file can hold cookies for several sites:
+
+```bash
+SNAG_COOKIES=/path/to/cookies.txt python app.py
+docker run -p 8080:8080 -v /path/to/cookies.txt:/cookies.txt:ro -e SNAG_COOKIES=/cookies.txt snag
+```
+
+Running on your own desktop? `SNAG_COOKIES_FROM_BROWSER=firefox` skips the export step.
+snag gives each download its own copy of the file, so the original is never modified.
+Cookies grant access to that account — keep the file private and don't use your main account.
+`/api/health` shows `"cookies": true` when they're loaded.
 
 ## API
 

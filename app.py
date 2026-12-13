@@ -32,6 +32,13 @@ MAX_JOBS = int(os.getenv("SNAG_MAX_JOBS", 4))                         # concurre
 JOB_TTL = int(os.getenv("SNAG_JOB_TTL", 15 * 60))                     # seconds
 RATE_LIMIT = int(os.getenv("SNAG_RATE_LIMIT", 20))                    # req / min / IP
 ALLOW_PRIVATE = os.getenv("SNAG_ALLOW_PRIVATE", "0") == "1"
+# Netscape-format cookies.txt (export from a logged-in browser) — helps with
+# YouTube's "confirm you're not a bot", Instagram, X, age-restricted content.
+COOKIES = os.getenv("SNAG_COOKIES", "")
+# or read cookies straight from a local browser, e.g. "firefox", "chrome", "chrome:Profile 1"
+COOKIES_FROM_BROWSER = os.getenv("SNAG_COOKIES_FROM_BROWSER", "")
+if COOKIES and not Path(COOKIES).is_file():
+    raise SystemExit(f"SNAG_COOKIES points to a missing file: {COOKIES}")
 WORK_DIR = Path(os.getenv("SNAG_WORK_DIR", tempfile.gettempdir())) / "snag"
 WORK_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -117,11 +124,28 @@ def clean_error(e: Exception) -> str:
     msg = re.sub(r"^\[[^\]]+\]\s*[^:]*:\s*", "", msg)
     if "Unsupported URL" in msg:
         return "this service isn't supported (or the link isn't a media page)"
+    if "not a bot" in msg or "confirm your age" in msg.lower():
+        return ("the site wants a signed-in session — the server admin can set "
+                "SNAG_COOKIES (see README)" if not (COOKIES or COOKIES_FROM_BROWSER)
+                else "the site rejected the saved cookies — they may have expired")
     if "Private video" in msg or "login" in msg.lower() or "sign in" in msg.lower():
         return "this content is private or needs a login"
     if "Unable to download webpage" in msg or "HTTP Error 404" in msg:
         return "couldn't reach that page — check the link"
     return msg[:300]
+
+
+def cookie_opts(workdir: Path | None = None) -> dict:
+    if COOKIES:
+        # yt-dlp writes refreshed cookies back to the file it was given, so hand
+        # each run its own copy to keep concurrent jobs from clobbering the original.
+        dst = (workdir or Path(tempfile.mkdtemp(dir=WORK_DIR))) / ".cookies.txt"
+        shutil.copyfile(COOKIES, dst)
+        return {"cookiefile": str(dst)}
+    if COOKIES_FROM_BROWSER:
+        name, _, profile = COOKIES_FROM_BROWSER.partition(":")
+        return {"cookiesfrombrowser": (name, profile or None, None, None)}
+    return {}
 
 
 def base_opts() -> dict:
@@ -150,7 +174,7 @@ def format_selector(req: DownloadReq) -> str:
 
 
 def build_opts(req: DownloadReq, job: Job) -> dict:
-    opts = base_opts()
+    opts = {**base_opts(), **cookie_opts(job.dir)}
     opts["outtmpl"] = str(job.dir / "%(title).150B.%(ext)s")
     opts["format"] = format_selector(req)
     opts["match_filter"] = yt_dlp.utils.match_filter_func(f"!is_live & duration <=? {MAX_DURATION}")
@@ -198,7 +222,8 @@ def run_job(job: Job, req: DownloadReq) -> None:
                 info = ydl.extract_info(req.url, download=True)
                 if info is None:
                     raise RuntimeError("nothing to download (too long, live, or filtered)")
-            files = [f for f in job.dir.iterdir() if f.is_file() and not f.name.endswith((".part", ".ytdl"))]
+            files = [f for f in job.dir.iterdir() if f.is_file() and not f.name.startswith(".")
+                     and not f.name.endswith((".part", ".ytdl"))]
             if not files:
                 raise RuntimeError("download finished but no file was produced "
                                    "(it may be over the size limit)")
@@ -216,6 +241,11 @@ def janitor() -> None:
         with JOBS_LOCK:
             for jid in [j for j, job in JOBS.items() if now - job.created > JOB_TTL]:
                 shutil.rmtree(JOBS.pop(jid).dir, ignore_errors=True)
+            live = {job.dir for job in JOBS.values()}
+        # leftovers from crashes/restarts
+        for d in WORK_DIR.iterdir():
+            if d.is_dir() and d not in live and now - d.stat().st_mtime > JOB_TTL:
+                shutil.rmtree(d, ignore_errors=True)
         for q in list(HITS.values()):
             while q and now - q[0] > 60:
                 q.popleft()
@@ -229,11 +259,14 @@ threading.Thread(target=janitor, daemon=True).start()
 def info(req: InfoReq, request: Request):
     rate_limit(request)
     url = check_url(req.url)
+    tmp = Path(tempfile.mkdtemp(dir=WORK_DIR))
     try:
-        with yt_dlp.YoutubeDL({**base_opts(), "skip_download": True}) as ydl:
+        with yt_dlp.YoutubeDL({**base_opts(), **cookie_opts(tmp), "skip_download": True}) as ydl:
             i = ydl.extract_info(url, download=False)
     except Exception as e:  # noqa: BLE001
         raise HTTPException(422, clean_error(e))
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
     if i.get("_type") == "playlist" and i.get("entries"):
         i = next(iter(i["entries"]))
     heights = sorted({f.get("height") for f in i.get("formats") or [] if f.get("height")}, reverse=True)
@@ -284,7 +317,8 @@ def job_file(jid: str):
 
 @app.get("/api/health")
 def health():
-    return {"ok": True, "yt_dlp": yt_dlp.version.__version__, "ffmpeg": bool(shutil.which("ffmpeg"))}
+    return {"ok": True, "yt_dlp": yt_dlp.version.__version__, "ffmpeg": bool(shutil.which("ffmpeg")),
+            "cookies": bool(COOKIES or COOKIES_FROM_BROWSER)}
 
 
 @app.exception_handler(HTTPException)
