@@ -1,0 +1,14 @@
+# One-click deploy: https://render.com/deploy?repo=https://github.com/z7chy/snag
+services:
+  - type: web
+    name: snag
+    runtime: docker
+    plan: free                  # sleeps after 15 min idle; first visit after that takes ~1 min
+    healthCheckPath: /api/health
+    envVars:
+      - key: SNAG_PASSWORD      # Render asks you for this during setup
+        sync: false
+      - key: SNAG_TRUST_PROXY
+        value: "1"
+      - key: SNAG_MAX_JOBS      # the free plan has 512 MB of RAM
+        value: "2"

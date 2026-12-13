@@ -16,7 +16,23 @@ Backed by [yt-dlp](https://github.com/yt-dlp/yt-dlp) (1000+ supported sites) and
 - settings and history stay in your browser (localStorage); nothing is tracked server-side
 - files are deleted from the server automatically after 15 minutes
 
-## Share it with friends (easiest way)
+## Easiest: one-click cloud deploy (no computer needed)
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/z7chy/snag)
+
+1. Click the button and sign in to Render with GitHub.
+2. Type a password when it asks for `SNAG_PASSWORD`, then click **Deploy**.
+3. After a few minutes you get a permanent link like `https://snag-xxxx.onrender.com`. Share it and the password.
+
+Free plan notes: it sleeps after 15 minutes without visitors, so the first visit after that takes about a minute;
+it has 512 MB of RAM (fine for normal use, slow for 4k). To update snag or yt-dlp: **Manual Deploy → Deploy latest commit**.
+
+**YouTube on cloud servers:** YouTube often blocks them ("confirm you're not a bot"). Fix it once:
+export a `cookies.txt` (see [Cookies](#cookies-youtube-on-servers-instagram-x-age-restricted)), then in Render open your service →
+**Environment → Secret Files** → add a file named `cookies.txt` with its contents, and add the
+environment variable `SNAG_COOKIES=/etc/secrets/cookies.txt`. Save, and it redeploys.
+
+## Run it at home and share it (best for YouTube)
 
 Run it on a computer at home and share it through a free Cloudflare Tunnel: you get a public
 `https://` link, no router setup, and a home internet connection is much less likely to hit

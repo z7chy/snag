@@ -524,4 +524,6 @@ app.mount("/", StaticFiles(directory=STATIC, html=True), name="static")
 
 if __name__ == "__main__":
     import uvicorn
+    if not PASSWORD:
+        print("snag: WARNING — SNAG_PASSWORD is not set, anyone with the link can use this server")
     uvicorn.run(app, host=os.getenv("HOST", "0.0.0.0"), port=int(os.getenv("PORT", 8080)))
