@@ -120,7 +120,10 @@ def check_url(url: str) -> str:
 
 def clean_error(e: Exception) -> str:
     msg = re.sub(r"\x1b\[[0-9;]*m", "", str(e))
-    msg = msg.replace("ERROR: ", "")
+    msg = msg.replace("ERROR: ", "").replace("\r", "").strip()
+    if "Unable to connect to proxy" in msg or "Tunnel connection failed" in msg \
+            or "Connection refused" in msg or "timed out" in msg:
+        return "couldn't reach the site's media server — the network may be blocking it"
     msg = re.sub(r"^\[[^\]]+\]\s*[^:]*:\s*", "", msg)
     if "Unsupported URL" in msg:
         return "this service isn't supported (or the link isn't a media page)"
