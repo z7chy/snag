@@ -16,18 +16,64 @@ Backed by [yt-dlp](https://github.com/yt-dlp/yt-dlp) (1000+ supported sites) and
 - settings and history stay in your browser (localStorage); nothing is tracked server-side
 - files are deleted from the server automatically after 15 minutes
 
-## Run
+## Share it with friends (easiest way)
+
+Run it on a computer at home and share it through a free Cloudflare Tunnel: you get a public
+`https://` link, no router setup, and a home internet connection is much less likely to hit
+YouTube's "confirm you're not a bot" wall than a cloud server.
+
+1. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Windows / Mac) or Docker (Linux).
+2. Get snag and set a password:
+
+   ```bash
+   git clone https://github.com/z7chy/snag && cd snag
+   cp .env.example .env        # then edit SNAG_PASSWORD in .env
+   ```
+
+3. Start it:
+
+   ```bash
+   docker compose up -d
+   ```
+
+4. Get your link:
+
+   ```bash
+   docker compose logs tunnel | grep trycloudflare
+   ```
+
+Send your friends the `https://….trycloudflare.com` link and the password (any username works in
+the login box). snag keeps running in the background and restarts with Docker, and it updates
+yt-dlp every time it starts. The computer has to stay on while people use it.
+
+| task | command |
+|---|---|
+| stop | `docker compose down` |
+| update snag | `git pull && docker compose up -d --build` |
+| update yt-dlp only | `docker compose restart snag` |
+| see what's happening | `docker compose logs -f snag` |
+
+### Permanent link
+
+The quick-tunnel link changes every time it restarts. To get a fixed address like
+`snag.yourdomain.com` (needs a free Cloudflare account and a domain on Cloudflare):
+
+1. Cloudflare dashboard → **Zero Trust → Networks → Tunnels → Create a tunnel** (cloudflared).
+2. Copy the token it shows. Under **Public hostname**, add your hostname with service `http://snag:8080`.
+3. In `.env`: `TUNNEL_ARGS=tunnel --no-autoupdate run --token <your token>`, then `docker compose up -d`.
+
+### Without Docker
 
 ```bash
-pip install -r requirements.txt   # also needs ffmpeg on PATH
-python app.py                     # → http://localhost:8080
+pip install -r requirements.txt            # plus ffmpeg on PATH
+SNAG_PASSWORD=secret SNAG_TRUST_PROXY=1 python app.py
+cloudflared tunnel --url http://localhost:8080   # in a second terminal
 ```
 
-or with Docker:
+### On a server instead
 
-```bash
-docker build -t snag . && docker run -p 8080:8080 snag
-```
+`docker compose up -d` works the same on any VPS or always-on box (a Raspberry Pi 4/5 is fine).
+On cloud servers YouTube often asks for sign-in: add cookies (below).
 
 ## Configuration (env vars)
 
@@ -39,6 +85,9 @@ docker build -t snag . && docker run -p 8080:8080 snag
 | `SNAG_MAX_JOBS` | `4` | concurrent downloads |
 | `SNAG_JOB_TTL` | `900` | seconds before finished files are deleted |
 | `SNAG_MAX_BATCH` | `50` | max links per batch / items shown from a playlist |
+| `SNAG_PASSWORD` | — | require this password for the whole site (any username) |
+| `SNAG_TRUST_PROXY` | `0` | `1` = take the visitor IP from Cloudflare/proxy headers (set by docker-compose) |
+| `SNAG_UPDATE_YTDLP` | `1` | Docker only: update yt-dlp on every container start |
 | `SNAG_RATE_LIMIT` | `20` | API requests per minute per IP |
 | `SNAG_ALLOW_PRIVATE` | `0` | `1` allows links to private/internal IPs (SSRF guard off) |
 | `SNAG_COOKIES` | — | path to a cookies.txt (see below) |
@@ -57,8 +106,10 @@ or require login. Give snag a signed-in session:
 
 ```bash
 SNAG_COOKIES=/path/to/cookies.txt python app.py
-docker run -p 8080:8080 -v /path/to/cookies.txt:/cookies.txt:ro -e SNAG_COOKIES=/cookies.txt snag
 ```
+
+With docker-compose, put `cookies.txt` in the snag folder and uncomment the two
+`SNAG_COOKIES_*` lines in `.env`.
 
 Running on your own desktop? `SNAG_COOKIES_FROM_BROWSER=firefox` skips the export step.
 snag gives each download its own copy of the file, so the original is never modified.

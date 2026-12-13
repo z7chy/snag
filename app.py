@@ -4,9 +4,11 @@ Paste a link, pick a mode, get the file. Powered by yt-dlp + ffmpeg.
 """
 from __future__ import annotations
 
+import base64
 import ipaddress
 import os
 import re
+import secrets
 import shutil
 import socket
 import tempfile
@@ -44,6 +46,12 @@ if COOKIES and not Path(COOKIES).is_file():
     raise SystemExit(f"SNAG_COOKIES points to a missing file: {COOKIES}")
 WORK_DIR = Path(os.getenv("SNAG_WORK_DIR", tempfile.gettempdir())) / "snag"
 WORK_DIR.mkdir(parents=True, exist_ok=True)
+
+# Shared password for the whole site (browser shows a login box; any username works).
+PASSWORD = os.getenv("SNAG_PASSWORD", "")
+# Behind Cloudflare Tunnel / a reverse proxy, read the visitor's IP from its headers
+# (only enable when snag isn't reachable directly, or the header can be faked).
+TRUST_PROXY = os.getenv("SNAG_TRUST_PROXY", "0") == "1"
 
 STATIC = Path(__file__).parent / "static"
 
@@ -126,9 +134,37 @@ HITS: dict[str, deque] = defaultdict(deque)
 app = FastAPI(title="snag", docs_url=None, redoc_url=None)
 
 
+@app.middleware("http")
+async def password_gate(request: Request, call_next):
+    if PASSWORD and request.url.path != "/api/health":
+        ok = False
+        auth = request.headers.get("authorization", "")
+        if auth.lower().startswith("basic "):
+            try:
+                _, _, pw = base64.b64decode(auth[6:]).decode().partition(":")
+                ok = secrets.compare_digest(pw.encode(), PASSWORD.encode())
+            except Exception:  # noqa: BLE001
+                ok = False
+        if not ok:
+            return JSONResponse({"error": "password required"}, status_code=401,
+                                headers={"WWW-Authenticate": 'Basic realm="snag", charset="UTF-8"'})
+    return await call_next(request)
+
+
 # --------------------------------------------------------------- helpers ----
+def client_ip(request: Request) -> str:
+    if TRUST_PROXY:
+        cf = request.headers.get("cf-connecting-ip")
+        if cf:
+            return cf.strip()
+        xff = request.headers.get("x-forwarded-for")
+        if xff:
+            return xff.split(",")[0].strip()
+    return request.client.host if request.client else "?"
+
+
 def rate_limit(request: Request) -> None:
-    ip = request.client.host if request.client else "?"
+    ip = client_ip(request)
     now = time.time()
     q = HITS[ip]
     while q and now - q[0] > 60:

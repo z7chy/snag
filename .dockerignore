@@ -1,0 +1,7 @@
+.git
+*.png
+*.zip
+*.bundle
+__pycache__
+.env
+cookies.txt
